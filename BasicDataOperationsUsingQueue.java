@@ -1,9 +1,8 @@
 import java.util.ArrayDeque;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.Queue;
 
-/** Клас BasicDataOperationsUsingQueue реалізує операції з ArrayDeque<Double>. */
+/** Клас BasicDataOperationsUsingQueue (Stream API) для ArrayDeque<Double>. */
 public class BasicDataOperationsUsingQueue {
     private Double valueToSearch;
     private Queue<Double> valueQueue;
@@ -17,8 +16,9 @@ public class BasicDataOperationsUsingQueue {
         findInQueue();
         locateMinMaxInQueue();
 
-        Double[] sortedQueueValues = valueQueue.toArray(new Double[0]);
-        Arrays.sort(sortedQueueValues);
+        Double[] sortedQueueValues = valueQueue.stream()
+                .sorted()
+                .toArray(Double[]::new);
         DataFileHandler.writeArrayToFile(sortedQueueValues, BasicDataOperations.SORTED_FILE_PREFIX + ".queue.data");
 
         performQueueOperations();
@@ -27,7 +27,8 @@ public class BasicDataOperationsUsingQueue {
     private void findInQueue() {
         String operationName = "пошук елемента '" + valueToSearch + "' в ArrayDeque<Double>";
         long timeStart = System.nanoTime();
-        boolean elementExists = this.valueQueue.contains(valueToSearch);
+        boolean elementExists = valueQueue.stream()
+                .anyMatch(value -> value.equals(valueToSearch));
         PerformanceTracker.displayOperationTime(timeStart, operationName);
 
         if (elementExists) {
@@ -43,8 +44,8 @@ public class BasicDataOperationsUsingQueue {
             return;
         }
         long timeStart = System.nanoTime();
-        Double minValue = Collections.min(valueQueue);
-        Double maxValue = Collections.max(valueQueue);
+        Double minValue = valueQueue.stream().min(Double::compareTo).orElseThrow();
+        Double maxValue = valueQueue.stream().max(Double::compareTo).orElseThrow();
         PerformanceTracker.displayOperationTime(timeStart, "визначення мiнiмального i максимального значення в ArrayDeque<Double>");
         System.out.println("Найменше значення в Queue: " + minValue);
         System.out.println("Найбільше значення в Queue: " + maxValue);

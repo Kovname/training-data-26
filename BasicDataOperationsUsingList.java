@@ -2,9 +2,10 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.ListIterator;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
-/** Клас BasicDataOperationsUsingList реалізує операції з LinkedList<Double> та Double[]. */
+/** Клас BasicDataOperationsUsingList (Stream API) для LinkedList<Double> та Double[]. */
 public class BasicDataOperationsUsingList {
     private boolean listSorted = false;
     private boolean arraySorted = false;
@@ -46,7 +47,9 @@ public class BasicDataOperationsUsingList {
 
     void performArraySorting() {
         long timeStart = System.nanoTime();
-        Arrays.sort(valueArray);
+        valueArray = Arrays.stream(valueArray)
+                .sorted()
+                .toArray(Double[]::new);
         arraySorted = true;
         PerformanceTracker.displayOperationTime(timeStart, "сортування масиву Double[]");
     }
@@ -55,16 +58,14 @@ public class BasicDataOperationsUsingList {
         String operationName = "пошук елемента '" + valueToSearch + "' в масивi Double[], " + (arraySorted ? "після сортування" : "до сортування");
         long timeStart = System.nanoTime();
 
-        int position = -1;
+        int position;
         if (arraySorted) {
             position = Arrays.binarySearch(valueArray, valueToSearch);
         } else {
-            for (int i = 0; i < valueArray.length; i++) {
-                if (valueArray[i].compareTo(valueToSearch) == 0) {
-                    position = i;
-                    break;
-                }
-            }
+            position = IntStream.range(0, valueArray.length)
+                    .filter(index -> valueArray[index].compareTo(valueToSearch) == 0)
+                    .findFirst()
+                    .orElse(-1);
         }
 
         PerformanceTracker.displayOperationTime(timeStart, operationName);
@@ -83,15 +84,14 @@ public class BasicDataOperationsUsingList {
         String operationName = "визначення мiнiмального i максимального значення в масивi Double[], " + (arraySorted ? "після сортування" : "до сортування");
         long timeStart = System.nanoTime();
 
-        Double minValue = valueArray[0];
-        Double maxValue = valueArray[0];
+        Double minValue;
+        Double maxValue;
         if (arraySorted) {
+            minValue = valueArray[0];
             maxValue = valueArray[valueArray.length - 1];
         } else {
-            for (Double currentValue : valueArray) {
-                if (currentValue.compareTo(minValue) < 0) minValue = currentValue;
-                if (currentValue.compareTo(maxValue) > 0) maxValue = currentValue;
-            }
+            minValue = Arrays.stream(valueArray).min(Double::compareTo).orElseThrow();
+            maxValue = Arrays.stream(valueArray).max(Double::compareTo).orElseThrow();
         }
 
         PerformanceTracker.displayOperationTime(timeStart, operationName);
@@ -103,18 +103,14 @@ public class BasicDataOperationsUsingList {
         String operationName = "пошук елемента '" + valueToSearch + "' в LinkedList<Double>, " + (listSorted ? "після сортування" : "до сортування");
         long timeStart = System.nanoTime();
 
-        int position = -1;
+        int position;
         if (listSorted) {
             position = Collections.binarySearch(valueList, valueToSearch);
         } else {
-            int index = 0;
-            for (Double value : valueList) {
-                if (value.compareTo(valueToSearch) == 0) {
-                    position = index;
-                    break;
-                }
-                index++;
-            }
+            long beforeMatch = valueList.stream()
+                    .takeWhile(value -> value.compareTo(valueToSearch) != 0)
+                    .count();
+            position = beforeMatch < valueList.size() ? (int) beforeMatch : -1;
         }
 
         PerformanceTracker.displayOperationTime(timeStart, operationName);
@@ -139,8 +135,8 @@ public class BasicDataOperationsUsingList {
             minValue = valueList.get(0);
             maxValue = valueList.get(valueList.size() - 1);
         } else {
-            minValue = Collections.min(valueList);
-            maxValue = Collections.max(valueList);
+            minValue = valueList.stream().min(Double::compareTo).orElseThrow();
+            maxValue = valueList.stream().max(Double::compareTo).orElseThrow();
         }
 
         PerformanceTracker.displayOperationTime(timeStart, operationName);
@@ -150,7 +146,9 @@ public class BasicDataOperationsUsingList {
 
     void sortList() {
         long timeStart = System.nanoTime();
-        Collections.sort(valueList);
+        valueList = valueList.stream()
+                .sorted()
+                .collect(Collectors.toCollection(LinkedList::new));
         listSorted = true;
         PerformanceTracker.displayOperationTime(timeStart, "сортування LinkedList<Double>");
     }
@@ -164,28 +162,21 @@ public class BasicDataOperationsUsingList {
         System.out.println("Масив: вибірка даних " + phase + ". Умова: " + conditionDescription);
         String operationName = "вибірка даних: масив Double[], " + phase + ", умова: " + conditionDescription;
         long timeStart = System.nanoTime();
-        Double[] matches = new Double[values.length];
-        int count = 0;
-        int inspected = 0;
+
+        Double[] matches;
         if (!sorted) {
-            for (Double value : values) {
-                inspected++;
-                if (Double.isFinite(value) && value >= lower && value <= upper) {
-                    matches[count++] = value;
-                }
-            }
+            matches = Arrays.stream(values)
+                    .filter(value -> Double.isFinite(value) && value >= lower && value <= upper)
+                    .toArray(Double[]::new);
         } else {
-            for (Double value : values) {
-                inspected++;
-                if (Double.isNaN(value) || value > upper) break;
-                if (Double.isFinite(value) && value >= lower) {
-                    matches[count++] = value;
-                }
-            }
+            matches = Arrays.stream(values)
+                    .dropWhile(value -> !Double.isNaN(value) && value < lower)
+                    .takeWhile(value -> Double.isFinite(value) && value <= upper)
+                    .toArray(Double[]::new);
         }
         PerformanceTracker.displayOperationTime(timeStart, operationName);
-        System.out.println("Переглянуто елементів: " + inspected);
-        for (int i = 0; i < count; i++) System.out.println(matches[i]);
+        Arrays.stream(matches).forEach(System.out::println);
+        int count = matches.length;
         System.out.println("У масиві знайдено " + count + " входжень (повтори враховано). Умова: " + conditionDescription + ".");
         return count;
     }
@@ -199,30 +190,21 @@ public class BasicDataOperationsUsingList {
         System.out.println("List: вибірка даних " + phase + ". Умова: " + conditionDescription);
         String operationName = "вибірка даних: LinkedList<Double>, " + phase + ", умова: " + conditionDescription;
         long timeStart = System.nanoTime();
-        Double[] matches = new Double[values.size()];
-        int count = 0;
-        int inspected = 0;
+
+        List<Double> matches;
         if (!sorted) {
-            for (Double value : values) {
-                inspected++;
-                if (Double.isFinite(value) && value >= lower && value <= upper) {
-                    matches[count++] = value;
-                }
-            }
+            matches = values.stream()
+                    .filter(value -> Double.isFinite(value) && value >= lower && value <= upper)
+                    .toList();
         } else {
-            ListIterator<Double> it = values.listIterator();
-            while (it.hasNext()) {
-                Double value = it.next();
-                inspected++;
-                if (Double.isNaN(value) || value > upper) break;
-                if (Double.isFinite(value) && value >= lower) {
-                    matches[count++] = value;
-                }
-            }
+            matches = values.stream()
+                    .dropWhile(value -> !Double.isNaN(value) && value < lower)
+                    .takeWhile(value -> Double.isFinite(value) && value <= upper)
+                    .toList();
         }
         PerformanceTracker.displayOperationTime(timeStart, operationName);
-        System.out.println("Переглянуто елементів: " + inspected);
-        for (int i = 0; i < count; i++) System.out.println(matches[i]);
+        matches.forEach(System.out::println);
+        int count = matches.size();
         System.out.println("У List знайдено " + count + " входжень (повтори враховано). Умова: " + conditionDescription + ".");
         return count;
     }

@@ -1,9 +1,8 @@
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
-/** Клас BasicDataOperationsUsingSet реалізує операції з HashSet<Double>. */
+/** Клас BasicDataOperationsUsingSet (Stream API) для HashSet<Double>. */
 public class BasicDataOperationsUsingSet {
     Double valueToSearch;
     int sourceValueCount;
@@ -20,15 +19,17 @@ public class BasicDataOperationsUsingSet {
         locateMinMaxInSet();
         analyzeDuplicates();
 
-        Double[] sortedSetValues = valueSet.toArray(new Double[0]);
-        Arrays.sort(sortedSetValues);
+        Double[] sortedSetValues = valueSet.stream()
+                .sorted()
+                .toArray(Double[]::new);
         DataFileHandler.writeArrayToFile(sortedSetValues, BasicDataOperations.SORTED_FILE_PREFIX + ".set.data");
     }
 
     private void findInSet() {
         String operationName = "пошук елемента '" + valueToSearch + "' в HashSet<Double>";
         long timeStart = System.nanoTime();
-        boolean elementExists = this.valueSet.contains(valueToSearch);
+        boolean elementExists = valueSet.stream()
+                .anyMatch(value -> value.equals(valueToSearch));
         PerformanceTracker.displayOperationTime(timeStart, operationName);
 
         if (elementExists) {
@@ -44,8 +45,8 @@ public class BasicDataOperationsUsingSet {
             return;
         }
         long timeStart = System.nanoTime();
-        Double minValue = Collections.min(valueSet);
-        Double maxValue = Collections.max(valueSet);
+        Double minValue = valueSet.stream().min(Double::compareTo).orElseThrow();
+        Double maxValue = valueSet.stream().max(Double::compareTo).orElseThrow();
         PerformanceTracker.displayOperationTime(timeStart, "визначення мiнiмального i максимального значення в HashSet<Double>");
         System.out.println("Найменше значення в HashSet: " + minValue);
         System.out.println("Найбільше значення в HashSet: " + maxValue);
