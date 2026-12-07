@@ -1,10 +1,11 @@
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.ListIterator;
 
-/** Клас BasicDataOperationsUsingList реалізує операції з LinkedList<Double> та Double[]. */
+/** ІДЗ (100 000 значень Double): LinkedList<Double> та Double[] з бінарним пошуком меж і записом вибірки у файл. */
 public class BasicDataOperationsUsingList {
     private boolean listSorted = false;
     private boolean arraySorted = false;
@@ -54,35 +55,23 @@ public class BasicDataOperationsUsingList {
     void findInArray() {
         String operationName = "пошук елемента '" + valueToSearch + "' в масивi Double[], " + (arraySorted ? "після сортування" : "до сортування");
         long timeStart = System.nanoTime();
-
         int position = -1;
         if (arraySorted) {
             position = Arrays.binarySearch(valueArray, valueToSearch);
         } else {
             for (int i = 0; i < valueArray.length; i++) {
-                if (valueArray[i].compareTo(valueToSearch) == 0) {
-                    position = i;
-                    break;
-                }
+                if (valueArray[i].compareTo(valueToSearch) == 0) { position = i; break; }
             }
         }
-
         PerformanceTracker.displayOperationTime(timeStart, operationName);
-        if (position >= 0) {
-            System.out.println("Елемент '" + valueToSearch + "' знайдено в масивi за позицією: " + position);
-        } else {
-            System.out.println("Елемент '" + valueToSearch + "' відсутній в масиві.");
-        }
+        if (position >= 0) System.out.println("Елемент '" + valueToSearch + "' знайдено в масивi за позицією: " + position);
+        else System.out.println("Елемент '" + valueToSearch + "' відсутній в масиві.");
     }
 
     void locateMinMaxInArray() {
-        if (valueArray == null || valueArray.length == 0) {
-            System.out.println("Масив є пустим або не ініціалізованим.");
-            return;
-        }
+        if (valueArray == null || valueArray.length == 0) return;
         String operationName = "визначення мiнiмального i максимального значення в масивi Double[], " + (arraySorted ? "після сортування" : "до сортування");
         long timeStart = System.nanoTime();
-
         Double minValue = valueArray[0];
         Double maxValue = valueArray[0];
         if (arraySorted) {
@@ -93,7 +82,6 @@ public class BasicDataOperationsUsingList {
                 if (currentValue.compareTo(maxValue) > 0) maxValue = currentValue;
             }
         }
-
         PerformanceTracker.displayOperationTime(timeStart, operationName);
         System.out.println("Найменше значення в масивi: " + minValue);
         System.out.println("Найбільше значення в масивi: " + maxValue);
@@ -102,37 +90,25 @@ public class BasicDataOperationsUsingList {
     void findInList() {
         String operationName = "пошук елемента '" + valueToSearch + "' в LinkedList<Double>, " + (listSorted ? "після сортування" : "до сортування");
         long timeStart = System.nanoTime();
-
         int position = -1;
         if (listSorted) {
             position = Collections.binarySearch(valueList, valueToSearch);
         } else {
             int index = 0;
             for (Double value : valueList) {
-                if (value.compareTo(valueToSearch) == 0) {
-                    position = index;
-                    break;
-                }
+                if (value.compareTo(valueToSearch) == 0) { position = index; break; }
                 index++;
             }
         }
-
         PerformanceTracker.displayOperationTime(timeStart, operationName);
-        if (position >= 0) {
-            System.out.println("Елемент '" + valueToSearch + "' знайдено в LinkedList за позицією: " + position);
-        } else {
-            System.out.println("Елемент '" + valueToSearch + "' відсутній в LinkedList.");
-        }
+        if (position >= 0) System.out.println("Елемент '" + valueToSearch + "' знайдено в LinkedList за позицією: " + position);
+        else System.out.println("Елемент '" + valueToSearch + "' відсутній в LinkedList.");
     }
 
     void locateMinMaxInList() {
-        if (valueList == null || valueList.isEmpty()) {
-            System.out.println("Колекція LinkedList є пустою або не ініціалізованою.");
-            return;
-        }
+        if (valueList == null || valueList.isEmpty()) return;
         String operationName = "визначення мiнiмального i максимального значення в LinkedList<Double>, " + (listSorted ? "після сортування" : "до сортування");
         long timeStart = System.nanoTime();
-
         Double minValue;
         Double maxValue;
         if (listSorted) {
@@ -142,7 +118,6 @@ public class BasicDataOperationsUsingList {
             minValue = Collections.min(valueList);
             maxValue = Collections.max(valueList);
         }
-
         PerformanceTracker.displayOperationTime(timeStart, operationName);
         System.out.println("Найменше значення в List: " + minValue);
         System.out.println("Найбільше значення в List: " + maxValue);
@@ -167,25 +142,36 @@ public class BasicDataOperationsUsingList {
         Double[] matches = new Double[values.length];
         int count = 0;
         int inspected = 0;
+        boolean boundsFound = false;
         if (!sorted) {
             for (Double value : values) {
                 inspected++;
-                if (Double.isFinite(value) && value >= lower && value <= upper) {
-                    matches[count++] = value;
-                }
+                if (Double.isFinite(value) && value >= lower && value <= upper) matches[count++] = value;
             }
         } else {
-            for (Double value : values) {
-                inspected++;
-                if (Double.isNaN(value) || value > upper) break;
-                if (Double.isFinite(value) && value >= lower) {
-                    matches[count++] = value;
+            int lowerIndex = Arrays.binarySearch(values, lower);
+            int upperIndex = Arrays.binarySearch(values, upper);
+            if (lowerIndex >= 0 && upperIndex >= 0) {
+                int from = lowerIndex;
+                while (from > 0 && values[from - 1].compareTo(lower) == 0) from--;
+                int to = upperIndex + 1;
+                while (to < values.length && values[to].compareTo(upper) == 0) to++;
+                matches = Arrays.copyOfRange(values, from, to);
+                count = matches.length;
+                boundsFound = true;
+            } else {
+                for (Double value : values) {
+                    inspected++;
+                    if (Double.isNaN(value) || value > upper) break;
+                    if (Double.isFinite(value) && value >= lower) matches[count++] = value;
                 }
             }
         }
         PerformanceTracker.displayOperationTime(timeStart, operationName);
-        System.out.println("Переглянуто елементів: " + inspected);
-        for (int i = 0; i < count; i++) System.out.println(matches[i]);
+        if (boundsFound) System.out.println("Межі вибірки знайдено методом Arrays.binarySearch()");
+        else System.out.println("Переглянуто елементів: " + inspected);
+        DataFileHandler.writeArrayToFile(Arrays.copyOf(matches, count),
+                BasicDataOperations.SELECTION_FILE_PREFIX + ".array." + (sorted ? "after" : "before") + ".data");
         System.out.println("У масиві знайдено " + count + " входжень (повтори враховано). Умова: " + conditionDescription + ".");
         return count;
     }
@@ -200,29 +186,49 @@ public class BasicDataOperationsUsingList {
         String operationName = "вибірка даних: LinkedList<Double>, " + phase + ", умова: " + conditionDescription;
         long timeStart = System.nanoTime();
         Double[] matches = new Double[values.size()];
+        List<Double> range = null;
         int count = 0;
         int inspected = 0;
+        boolean boundsFound = false;
         if (!sorted) {
             for (Double value : values) {
                 inspected++;
-                if (Double.isFinite(value) && value >= lower && value <= upper) {
-                    matches[count++] = value;
-                }
+                if (Double.isFinite(value) && value >= lower && value <= upper) matches[count++] = value;
             }
         } else {
-            ListIterator<Double> it = values.listIterator();
-            while (it.hasNext()) {
-                Double value = it.next();
-                inspected++;
-                if (Double.isNaN(value) || value > upper) break;
-                if (Double.isFinite(value) && value >= lower) {
-                    matches[count++] = value;
+            int lowerIndex = Collections.binarySearch(values, lower);
+            int upperIndex = Collections.binarySearch(values, upper);
+            if (lowerIndex >= 0 && upperIndex >= 0) {
+                int from = lowerIndex;
+                ListIterator<Double> back = values.listIterator(from);
+                while (back.hasPrevious() && back.previous().compareTo(lower) == 0) from--;
+                int to = upperIndex + 1;
+                ListIterator<Double> fwd = values.listIterator(to);
+                while (fwd.hasNext() && fwd.next().compareTo(upper) == 0) to++;
+                range = new ArrayList<>(values.subList(from, to));
+                count = range.size();
+                boundsFound = true;
+            } else {
+                ListIterator<Double> it = values.listIterator();
+                while (it.hasNext()) {
+                    Double value = it.next();
+                    inspected++;
+                    if (Double.isNaN(value) || value > upper) break;
+                    if (Double.isFinite(value) && value >= lower) matches[count++] = value;
                 }
             }
         }
         PerformanceTracker.displayOperationTime(timeStart, operationName);
-        System.out.println("Переглянуто елементів: " + inspected);
-        for (int i = 0; i < count; i++) System.out.println(matches[i]);
+        Double[] selection;
+        if (boundsFound) {
+            System.out.println("Межі вибірки знайдено методом Collections.binarySearch()");
+            selection = range.toArray(new Double[0]);
+        } else {
+            System.out.println("Переглянуто елементів: " + inspected);
+            selection = Arrays.copyOf(matches, count);
+        }
+        DataFileHandler.writeArrayToFile(selection,
+                BasicDataOperations.SELECTION_FILE_PREFIX + ".list." + (sorted ? "after" : "before") + ".data");
         System.out.println("У List знайдено " + count + " входжень (повтори враховано). Умова: " + conditionDescription + ".");
         return count;
     }

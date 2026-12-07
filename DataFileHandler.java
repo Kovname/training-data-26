@@ -7,7 +7,7 @@ import java.io.IOException;
 /** Клас DataFileHandler управляє роботою з файлами даних Double. */
 public class DataFileHandler {
     public static Double[] loadArrayFromFile(String filePath) {
-        Double[] temporaryArray = new Double[1000];
+        Double[] temporaryArray = new Double[100000];
         int currentIndex = 0;
 
         try (BufferedReader fileReader = new BufferedReader(new FileReader(filePath))) {
